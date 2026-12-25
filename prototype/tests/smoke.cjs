@@ -19,3 +19,17 @@ click('openhealth');put('meal','Test meal');click('meal');assert.equal(Object.va
 put('restMinutes',15);click('logRest');assert.equal(Object.values(snapshot().days)[0].restMinutes,15);
 click('openplan');put('eventTitle','Gym');put('eventDate','2026-12-25');put('eventTime','18:00');put('eventPlace','Demo place');click('event');assert.equal(snapshot().events.length,1);
 console.log('PASS water, undo, session start/set/rest/finish, symptoms block, meal/rest, schedule; mock DOM and storage.');
+(async()=>{
+  click('openhealth');node('pain').checked=false;click('checkin');click('opengym');
+  const packet={schemaVersion:1,source:{commit:'f28f0b3bc43bdb826dd366a48aceba1b00261d20'},exercises:[{exerciseId:'bodyweight-squat',name:'Bodyweight Squat'}]};
+  const fileFor=x=>({size:1000,text:async()=>JSON.stringify(x)});
+  await listeners.viewchange({target:{id:'libraryImport',files:[fileFor(packet)]}});
+  assert.equal(snapshot().libraryQueue[0].exerciseId,'bodyweight-squat');
+  await listeners.viewchange({target:{id:'libraryImport',files:[fileFor({...packet,source:{commit:'invalid'}})]}});
+  assert.equal(snapshot().libraryQueue[0].exerciseId,'bodyweight-squat');
+  put('sessionName','Library integration');click('start');click('librarySelect:0');
+  put('exercise','Bodyweight Squat');put('load',0);put('reps',8);put('rpe',5);click('addSet');
+  assert.equal(snapshot().active.sets[0].exerciseId,'bodyweight-squat');
+  put('exercise','Manual exercise');click('addSet');assert.equal(snapshot().active.sets[1].exerciseId,null);
+  console.log('PASS library export/import, source validation, stable exercise ID in set, manual override');
+})().catch(error=>{console.error(error);process.exitCode=1});
